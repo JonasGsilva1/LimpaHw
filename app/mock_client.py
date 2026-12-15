@@ -3,7 +3,7 @@ import logging
 from typing import Tuple, Optional
 from app.config import OltSettings
 
-logger = logging.getLogger("limpahw.mock")
+logger = logging.getLogger("nockit.mock")
 
 
 class MockOltClient:
@@ -42,6 +42,52 @@ class MockOltClient:
 
     def send_command(self, command: str, wait_time: float = 1.0) -> str:
         cmd = command.strip()
+
+        # Simulação dos módulos de PON (sinal óptico / levantamento de CTO)
+        if getattr(self, "pon_demo", False):
+            if cmd.startswith("display ont optical-info"):
+                return """
+  -----------------------------------------------------------------------------
+  ONT    Rx       Tx       OLT Rx       Temperature  Voltage  Current  Distance
+  ID     Power    Power    ONT Power    (C)          (V)      (mA)     (m)
+         (dBm)    (dBm)    (dBm)
+  -----------------------------------------------------------------------------
+  0      -19.85   2.21     -21.40       44           3.280    11       850
+  1      -22.40   2.05     -24.10       46           3.270    12       1320
+  2      -25.82   1.98     -27.30       47           3.290    10       2100
+  3      -21.07   2.30     -23.02       43           3.300    11       990
+  4      -28.41   2.11     -30.15       49           3.260    13       2650
+  -----------------------------------------------------------------------------
+"""
+            if "display ont info summary" in cmd:
+                self._pon_summary_calls = getattr(self, "_pon_summary_calls", 0) + 1
+                ont2_state = "offline" if self._pon_summary_calls % 3 == 0 else "online"
+                ont2_down = "2026-12-14 21:50:00" if ont2_state == "offline" else "2026-12-01 10:00:00"
+                return f"""
+  ------------------------------------------------------------------------------
+  In port 0/1/0, the total of ONTs are: 6, online: 5, offline: 1
+  ------------------------------------------------------------------------------
+  ONT  Run     Last                Last                Last
+  ID   State   UpTime              DownTime            DownCause
+  ------------------------------------------------------------------------------
+  0    online  2026-12-01 10:05:00 2026-12-01 10:00:00 dying-gasp
+  1    online  2026-12-01 10:05:00 2026-12-01 10:00:00 dying-gasp
+  2    {ont2_state:<7} 2026-12-01 10:05:00 {ont2_down} dying-gasp
+  3    online  2026-12-01 10:05:00 2026-12-01 10:00:00 dying-gasp
+  4    online  2026-12-01 10:05:00 2026-12-01 10:00:00 dying-gasp
+  5    offline 2026-10-01 10:05:00 2026-10-20 08:00:00 loss of signal
+  ------------------------------------------------------------------------------
+  ONT        SN        Type          Distance Rx/Tx power  Description
+  ID                                 (m)      (dBm)
+  ------------------------------------------------------------------------------
+  0   48575443AAAA0000 EG8145V5      850      -19.85/2.21  cliente.ana
+  1   48575443AAAA0001 EG8145V5      1320     -22.40/2.05  cliente.bruno
+  2   48575443AAAA0002 HG8245H       2100     -25.82/1.98  cliente.carla
+  3   48575443AAAA0003 EG8145V5      990      -21.07/2.30  cliente.diego
+  4   48575443AAAA0004 HG8310M       2650     -28.41/2.11  cliente.elisa
+  5   48575443AAAA0005 HG8310M       -        -/-          cliente.fabio
+  ------------------------------------------------------------------------------
+"""
 
         # display board 0
         if cmd.startswith("display board"):

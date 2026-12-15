@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableDelayedExpansion
 chcp 65001 >nul
-title Inicializador LimpaHW
+title Inicializador NocKit
 cd /d "%~dp0"
 
 echo ==============================================================
-echo        LIMPA-HW - Inicializador do Painel Web (Porta 8501)
+echo        NOCKIT - Inicializador do Painel Web (Porta 8501)
 echo ==============================================================
 echo.
 
@@ -13,7 +13,7 @@ if not exist "logs" mkdir "logs"
 
 :: 1. Verifica se ja existe algum processo escutando na porta 8501
 for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8501" ^| findstr "LISTENING"') do (
-    echo [OK] O servico LimpaHW ja esta em execucao ^(PID: %%a^).
+    echo [OK] O servico NocKit ja esta em execucao ^(PID: %%a^).
     echo Abrindo navegador em http://localhost:8501 ...
     start "" "http://localhost:8501"
     timeout /t 3 >nul
@@ -97,8 +97,8 @@ exit /b 1
 
 :START_SERVER
 echo.
-echo Iniciando servidor LimpaHW em segundo plano...
-start "LimpaHW Service" /min cmd /c ".venv\Scripts\python.exe -m streamlit run app\web_app.py --server.port 8501 --server.headless true > logs\servidor_web.log 2>&1"
+echo Iniciando servidor NocKit em segundo plano...
+start "NocKit Service" /min cmd /c ".venv\Scripts\python.exe -m streamlit run app\web_app.py --server.port 8501 --server.headless true > logs\servidor_web.log 2>&1"
 
 echo Aguardando o servidor responder na porta 8501...
 set /a TRIES=0
@@ -108,7 +108,7 @@ for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8501" ^| findstr "LISTENING
     echo.
     echo [OK] Servidor ativo ^(PID: %%a^)! Abrindo navegador em http://localhost:8501 ...
     start "" "http://localhost:8501"
-    echo Para encerrar o servico depois, execute "parar_limpahw.bat".
+    echo Para encerrar o servico depois, execute "parar_nockit.bat".
     timeout /t 3 >nul
     exit /b 0
 )

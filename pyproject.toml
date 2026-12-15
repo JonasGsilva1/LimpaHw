@@ -1,7 +1,7 @@
 [project]
-name = "limpahw"
-version = "0.1.0"
-description = "Automação para limpeza de ONTs offline em OLTs Huawei"
+name = "nockit"
+version = "0.2.0"
+description = "NocKit - Suíte de ferramentas para NOC e OLTs Huawei GPON (Limpeza de ONTs, Sinal Óptico e Levantamento de CTO)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

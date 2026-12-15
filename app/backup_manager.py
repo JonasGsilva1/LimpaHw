@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import List, Optional, Dict, Tuple
 from app.models import CleanupCandidate, CleanupResult, OntRecord
 
-logger = logging.getLogger("limpahw.backup")
+logger = logging.getLogger("nockit.backup")
 
 
 class BackupManager:
@@ -223,7 +223,7 @@ class BackupManager:
 
         with open(filepath, "w", encoding="utf-8") as f:
             f.write("# ============================================================\n")
-            f.write("# LIMPAHW - REGISTRO DE EXCLUSOES DE ONTS\n")
+            f.write("# NOCKIT - REGISTRO DE EXCLUSOES DE ONTS\n")
             f.write(f"# DATA_HORA: {now.strftime('%Y-%m-%d %H:%M:%S')}\n")
             f.write(f"# MODO: {modo_str}\n")
             f.write(f"# TOTAL_ONTS: {len(processed)}\n")

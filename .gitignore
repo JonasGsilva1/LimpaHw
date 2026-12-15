@@ -19,6 +19,7 @@ venv/
 # Backups and audit reports
 backups/
 historico_exclusoes/
+levantamentos_cto/
 logs/
 *.log
 

@@ -8,14 +8,14 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-LOG_FILE_PATH = ROOT_DIR / "logs" / "limpa_hw.log"
+LOG_FILE_PATH = ROOT_DIR / "logs" / "nockit.log"
 HISTORY_DIR_PATH = ROOT_DIR / "historico_exclusoes"
 
 
 def configure_web_logging() -> None:
-    """Garante que todas as operações da interface Web sejam gravadas em logs/limpa_hw.log."""
+    """Garante que todas as operações da interface Web sejam gravadas em logs/nockit.log."""
     LOG_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    app_logger = logging.getLogger("limpahw")
+    app_logger = logging.getLogger("nockit")
     app_logger.setLevel(logging.DEBUG)
     has_file_handler = any(
         isinstance(h, logging.FileHandler)
@@ -57,7 +57,7 @@ from app.backup_manager import BackupManager
 from app.cleaner import MultiOltCoordinator, OntCleaner
 
 st.set_page_config(
-    page_title="LimpaHW - Limpeza de ONTs Huawei",
+    page_title="NocKit - Ferramentas para NOC (Huawei GPON)",
     page_icon="🌐",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -146,30 +146,44 @@ def get_template_bytes():
 
 # Sidebar: Configuration
 st.sidebar.image("https://img.icons8.com/color/96/router.png", width=64)
-st.sidebar.title("Configurações")
+st.sidebar.title("NocKit")
 
-# 1. Period Limit
-st.sidebar.subheader("1. Limite Offline")
+MODULE_CLEANUP = "🧹 Limpeza de ONTs Offline"
+MODULE_OPTICAL = "📶 Sinal Óptico da PON"
+MODULE_CTO = "🔌 Levantamento de Cancelados (CTO)"
+selected_module = st.sidebar.radio(
+    "Módulo",
+    [MODULE_CLEANUP, MODULE_OPTICAL, MODULE_CTO],
+    key="nockit_module",
+)
+is_cleanup_module = selected_module == MODULE_CLEANUP
+st.sidebar.divider()
+
+# Limite Offline (somente no módulo de limpeza)
 saved_time_val = int(float(os.getenv("CLEANUP_TIME_VALUE", "30")))
 saved_time_unit = os.getenv("CLEANUP_TIME_UNIT", "Dias").capitalize()
 unit_options = ["Dias", "Semanas", "Meses"]
 unit_idx = unit_options.index(saved_time_unit) if saved_time_unit in unit_options else 0
+time_val, time_unit = saved_time_val, unit_options[unit_idx]
 
-col_val, col_unit = st.sidebar.columns([1, 1])
-with col_val:
-    time_val = st.number_input("Quantidade", min_value=1, value=saved_time_val, step=1, format="%d")
-with col_unit:
-    time_unit = st.selectbox("Unidade", unit_options, index=unit_idx)
+if is_cleanup_module:
+    st.sidebar.subheader("Limite Offline")
+    col_val, col_unit = st.sidebar.columns([1, 1])
+    with col_val:
+        time_val = st.number_input("Quantidade", min_value=1, value=saved_time_val, step=1, format="%d")
+    with col_unit:
+        time_unit = st.selectbox("Unidade", unit_options, index=unit_idx)
 
 cleanup_settings = CleanupSettings()
 cleanup_settings.set_time_threshold(int(time_val), time_unit)
 
-st.sidebar.info(
-    f"⏱️ **Critério:** Equipamentos offline há **>= {int(cleanup_settings.days_offline_threshold)} dias**"
-)
+if is_cleanup_module:
+    st.sidebar.info(
+        f"⏱️ **Critério:** Equipamentos offline há **>= {int(cleanup_settings.days_offline_threshold)} dias**"
+    )
 
-# 2. Connection Method
-st.sidebar.subheader("2. Acesso à Rede")
+# Connection Method
+st.sidebar.subheader("Acesso à Rede")
 saved_js_enabled = os.getenv("JUMPSERVER_ENABLED", "true").lower() in ("true", "1", "yes")
 conn_default_idx = 0 if saved_js_enabled else 1
 
@@ -185,12 +199,12 @@ is_demo = conn_method.startswith("Modo Demonstração")
 
 js_host = os.getenv("JUMPSERVER_HOST", "")
 js_port = int(os.getenv("JUMPSERVER_PORT", "2222"))
-js_user = os.getenv("JUMPSERVER_USER", "")
-js_pass = os.getenv("JUMPSERVER_PASSWORD", "")
+js_user = ""
+js_pass = ""
 js_account = os.getenv("JUMPSERVER_ACCOUNT", "")
 
-direct_user = os.getenv("OLT_USERNAME", "admin")
-direct_pass = os.getenv("OLT_PASSWORD", "")
+direct_user = ""
+direct_pass = ""
 direct_port = int(os.getenv("OLT_PORT", "22"))
 direct_timeout = int(os.getenv("OLT_TIMEOUT", "30"))
 
@@ -209,16 +223,16 @@ if use_jumpserver:
     with col_u:
         js_user = st.sidebar.text_input(
             "Usuário",
-            value=js_user,
+            value="",
             placeholder="ex: seu.login",
-            help="Seu login pessoal de acesso ao JumpServer",
+            help="Seu login pessoal de acesso ao JumpServer (mantido apenas nesta sessão)",
         )
     with col_p:
         js_pass = st.sidebar.text_input(
             "Senha",
             type="password",
-            value=js_pass,
-            help="Sua senha de acesso ao JumpServer",
+            value="",
+            help="Sua senha de acesso ao JumpServer (nunca é salva em disco)",
         )
     with st.sidebar.expander("⚙️ Opções Avançadas do JumpServer", expanded=False):
         js_port = st.number_input("Porta SSH Bastion", value=js_port, step=1)
@@ -228,79 +242,85 @@ if use_jumpserver:
             placeholder="ex: auth.olt (opcional)",
             help="Nome da conta cadastrada no cofre do JumpServer para as OLTs (opcional se houver apenas uma cadastrada)",
         )
-    st.sidebar.caption("🔒 As credenciais da OLT são injetadas pelo JumpServer de forma segura.")
-    save_js_clicked = st.sidebar.button("💾 Salvar Configurações (JumpServer)", use_container_width=True)
+    st.sidebar.caption("🔐 Por segurança, usuário e senha ficam apenas na sessão atual do navegador e nunca são salvos em disco.")
+    save_js_clicked = st.sidebar.button("💾 Salvar Parâmetros (sem senha)", use_container_width=True)
     save_msg_placeholder = st.sidebar.empty()
 
 elif not is_demo:
     st.sidebar.markdown("**Credenciais SSH Direto da OLT:**")
     direct_user = st.sidebar.text_input(
         "Usuário Padrão",
-        value=direct_user,
+        value="",
         placeholder="ex: admin",
-        help="Usuário padrão caso não seja especificado na planilha Excel",
+        help="Usuário SSH para esta sessão (não é salvo em disco)",
     )
     direct_pass = st.sidebar.text_input(
         "Senha Padrão",
         type="password",
-        value=direct_pass,
-        help="Senha padrão caso não seja especificada na planilha Excel",
+        value="",
+        help="Senha SSH para esta sessão (nunca é salva em disco)",
     )
     with st.sidebar.expander("⚙️ Opções Avançadas SSH", expanded=False):
         direct_port = st.number_input("Porta SSH", value=direct_port, step=1)
         direct_timeout = st.number_input("Timeout (seg)", value=direct_timeout, step=5)
 
-    save_direct_clicked = st.sidebar.button("💾 Salvar Configurações (SSH Direto)", use_container_width=True)
+    st.sidebar.caption("🔐 Por segurança, usuário e senha ficam apenas na sessão atual do navegador e nunca são salvos em disco.")
+    save_direct_clicked = st.sidebar.button("💾 Salvar Parâmetros (sem senha)", use_container_width=True)
     save_msg_placeholder = st.sidebar.empty()
 
-# 3. Safety & Whitelist
-st.sidebar.subheader("3. Segurança")
-mode_choice = st.sidebar.radio(
-    "Modo de Operação",
-    ["Simulação (Dry-Run)", "Deleção Real (OLT)"],
-    index=0,
-    help="No modo simulação, o sistema varre e simula todas as etapas sem enviar comandos destrutivos à OLT.",
-)
-cleanup_settings.dry_run = mode_choice.startswith("Simulação")
+# Segurança & Whitelist (somente no módulo de limpeza)
+del_never = os.getenv("CLEANUP_DELETE_NEVER_CONNECTED", "false").lower() in ("true", "1", "yes")
+whitelist_input = os.getenv("CLEANUP_WHITELIST", "VIP, DEDICADO, GOVERNO, EMPRESA, TESTE")
+cleanup_settings.dry_run = True
 
-del_never = st.sidebar.checkbox(
-    "Deletar ONTs que nunca subiram",
-    value=os.getenv("CLEANUP_DELETE_NEVER_CONNECTED", "false").lower() in ("true", "1", "yes"),
-    help="Se ativado, inclui ONTs provisionadas que nunca tiveram primeiro registro.",
-)
+if is_cleanup_module:
+    st.sidebar.subheader("Segurança")
+    mode_choice = st.sidebar.radio(
+        "Modo de Operação",
+        ["Simulação (Dry-Run)", "Deleção Real (OLT)"],
+        index=0,
+        help="No modo simulação, o sistema varre e simula todas as etapas sem enviar comandos destrutivos à OLT.",
+    )
+    cleanup_settings.dry_run = mode_choice.startswith("Simulação")
+
+    del_never = st.sidebar.checkbox(
+        "Deletar ONTs que nunca subiram",
+        value=del_never,
+        help="Se ativado, inclui ONTs provisionadas que nunca tiveram primeiro registro.",
+    )
+
+    whitelist_input = st.sidebar.text_input(
+        "Whitelist (palavras protegidas)",
+        value=whitelist_input,
+        help="Separe por vírgula termos que impeçam a deleção caso estejam na descrição da ONT.",
+    )
 cleanup_settings.delete_never_connected = del_never
-
-whitelist_input = st.sidebar.text_input(
-    "Whitelist (palavras protegidas)",
-    value=os.getenv("CLEANUP_WHITELIST", "VIP, DEDICADO, GOVERNO, EMPRESA, TESTE"),
-    help="Separe por vírgula termos que impeçam a deleção caso estejam na descrição da ONT.",
-)
 cleanup_settings.description_whitelist = [
     w.strip().upper() for w in whitelist_input.split(",") if w.strip()
 ]
 
-# Handle Save Buttons after all sidebar inputs are defined
+# Handle Save Buttons after all sidebar inputs are defined (never persists credentials to disk)
 if save_js_clicked:
     updates = {
         "JUMPSERVER_ENABLED": "true",
         "JUMPSERVER_HOST": js_host.strip(),
         "JUMPSERVER_PORT": str(int(js_port)),
-        "JUMPSERVER_USER": js_user.strip(),
-        "JUMPSERVER_PASSWORD": js_pass,
+        "JUMPSERVER_USER": "",
+        "JUMPSERVER_PASSWORD": "",
         "JUMPSERVER_ACCOUNT": js_account.strip(),
         "CLEANUP_TIME_VALUE": str(int(time_val)),
         "CLEANUP_TIME_UNIT": time_unit,
         "CLEANUP_DELETE_NEVER_CONNECTED": str(del_never).lower(),
         "CLEANUP_WHITELIST": whitelist_input,
     }
-    update_env_file(updates)
-    save_msg_placeholder.success("✅ Configurações salvas no arquivo .env!")
+    update_env_file(updates, str(ROOT_DIR / ".env"))
+    save_msg_placeholder.success("✅ Parâmetros salvos (usuário e senha não são gravados em disco)!")
 
 if save_direct_clicked:
     updates = {
         "JUMPSERVER_ENABLED": "false",
-        "OLT_USERNAME": direct_user.strip(),
-        "OLT_PASSWORD": direct_pass,
+        "OLT_USERNAME": "",
+        "OLT_PASSWORD": "",
         "OLT_PORT": str(int(direct_port)),
         "OLT_TIMEOUT": str(int(direct_timeout)),
         "CLEANUP_TIME_VALUE": str(int(time_val)),
@@ -308,14 +328,38 @@ if save_direct_clicked:
         "CLEANUP_DELETE_NEVER_CONNECTED": str(del_never).lower(),
         "CLEANUP_WHITELIST": whitelist_input,
     }
-    update_env_file(updates)
-    save_msg_placeholder.success("✅ Configurações salvas no arquivo .env!")
+    update_env_file(updates, str(ROOT_DIR / ".env"))
+    save_msg_placeholder.success("✅ Parâmetros salvos (usuário e senha não são gravados em disco)!")
 
 
 # Main Area
-st.markdown('<div class="main-header">LimpaHW - Limpeza de ONTs Offline Huawei GPON</div>', unsafe_allow_html=True)
+st.markdown('<div class="main-header">NocKit - Ferramentas para NOC (OLTs Huawei GPON)</div>', unsafe_allow_html=True)
+
+if not is_cleanup_module:
+    from app.noc_modules import ConnectionContext, render_cto_module, render_optical_module
+
+    noc_ctx = ConnectionContext(
+        use_jumpserver=use_jumpserver,
+        is_demo=is_demo,
+        js_host=js_host,
+        js_port=int(js_port),
+        js_user=js_user,
+        js_pass=js_pass,
+        js_account=js_account,
+        direct_user=direct_user,
+        direct_pass=direct_pass,
+        direct_port=int(direct_port),
+        root_dir=ROOT_DIR,
+        log_file=LOG_FILE_PATH,
+    )
+    if selected_module == MODULE_OPTICAL:
+        render_optical_module(noc_ctx)
+    else:
+        render_cto_module(noc_ctx)
+    st.stop()
+
 st.markdown(
-    '<div class="sub-header">Varredura de OLTs via planilha Excel, validação de login/contrato do cliente e exclusão segura com Rollback.</div>',
+    '<div class="sub-header">🧹 Limpeza de ONTs offline: varredura das OLTs, validação de login/contrato do cliente e exclusão segura com Rollback.</div>',
     unsafe_allow_html=True,
 )
 
@@ -367,7 +411,7 @@ with tab_scan:
             for err in coordinator.scan_errors:
                 st.error(f"❌ {err}")
             st.warning(
-                "💡 Consulte a aba **'4. Logs de Diagnóstico'** (ou o arquivo `logs/limpa_hw.log`) para ver o retorno detalhado do JumpServer/OLT."
+                "💡 Consulte a aba **'4. Logs de Diagnóstico'** (ou o arquivo `logs/nockit.log`) para ver o retorno detalhado do JumpServer/OLT."
             )
 
         if candidates:
@@ -1043,7 +1087,7 @@ with tab_results:
         hist_meta, hist_results = BackupManager.parse_deletion_history_txt(hist_content)
         if not hist_results:
             st.warning(
-                f"O arquivo `{hist_source_label}` não contém registros de ONTs no formato do LimpaHW."
+                f"O arquivo `{hist_source_label}` não contém registros de ONTs no formato do NocKit."
             )
         else:
             st.success(
@@ -1114,9 +1158,9 @@ with tab_logs:
             st.code(display_text, language="text")
 
             st.download_button(
-                label="📥 Baixar Arquivo Completo (limpa_hw.log)",
+                label="📥 Baixar Arquivo Completo (nockit.log)",
                 data=raw_content.encode("utf-8"),
-                file_name="limpa_hw.log",
+                file_name="nockit.log",
                 mime="text/plain",
             )
         except Exception as e:

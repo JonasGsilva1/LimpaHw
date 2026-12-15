@@ -28,7 +28,7 @@ console = Console(force_terminal=True)
 
 def setup_logger(log_dir: str = "./logs", verbose: bool = False):
     os.makedirs(log_dir, exist_ok=True)
-    log_file = os.path.join(log_dir, "limpa_hw.log")
+    log_file = os.path.join(log_dir, "nockit.log")
 
     level = logging.DEBUG if verbose else logging.INFO
     logging.basicConfig(
@@ -43,8 +43,8 @@ def setup_logger(log_dir: str = "./logs", verbose: bool = False):
 def print_banner():
     banner_text = """[bold cyan]
   ==============================================================
-                    LIMPA-HW : HUAWEI GPON OLT                  
-                Automacao de Limpeza de ONTs Offline            
+                      NOCKIT : HUAWEI GPON OLT                  
+               Suíte de Automação e Ferramentas NOC             
   ==============================================================[/bold cyan]
     [dim]Compativel com SmartAX MA5608T / MA5680T / MA5800 / MA5800-X7[/dim]
     """
@@ -97,7 +97,7 @@ def display_candidates_table(candidates: List[CleanupCandidate]):
 
 def run_cli():
     parser = argparse.ArgumentParser(
-        description="LimpaHW: Automação para remoção de ONTs Huawei offline"
+        description="NocKit: Ferramentas para NOC e limpeza de ONTs Huawei offline"
     )
     parser.add_argument(
         "--excel",
@@ -195,7 +195,7 @@ def run_cli():
 
     # Web launcher requested
     if args.web:
-        console.print("[bold cyan]Iniciando Interface Web LimpaHW (Streamlit)...[/bold cyan]")
+        console.print("[bold cyan]Iniciando Interface Web NocKit (Streamlit)...[/bold cyan]")
         import subprocess
         from pathlib import Path
         root_dir = Path(__file__).resolve().parent.parent

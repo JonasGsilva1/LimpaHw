@@ -328,7 +328,7 @@ def export_cleanup_report_excel(results: List[CleanupResult], output_path: str) 
 
     # Tab 2: Resumo
     ws_summary = wb.create_sheet(title="Resumo")
-    ws_summary["A1"] = "RELATÓRIO DE AUDITORIA - LIMPAHW"
+    ws_summary["A1"] = "RELATÓRIO DE AUDITORIA - NOCKIT"
     ws_summary["A1"].font = Font(name="Calibri", size=14, bold=True, color="1F497D")
 
     total_ops = len(results)

@@ -17,7 +17,7 @@ from app.parsers import (
     parse_service_ports_from_table,
 )
 
-logger = logging.getLogger("limpahw.cleaner")
+logger = logging.getLogger("nockit.cleaner")
 
 
 class OntCleaner:
@@ -404,6 +404,10 @@ class MultiOltCoordinator:
         self.jumpserver_account = jumpserver_account
         self.scan_errors: List[str] = []
         self.board_reports: dict = {}
+
+    def create_client(self, target: OltTarget):
+        """Cria o cliente de conexão (JumpServer, SSH direto ou simulado) para a OLT informada."""
+        return self._create_client(target)
 
     def _create_client(self, target: OltTarget):
         if self.is_demo:

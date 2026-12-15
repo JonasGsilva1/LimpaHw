@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title Finalizador LimpaHW
+title Finalizador NocKit
 cd /d "%~dp0"
 
 echo ==============================================================
-echo        LIMPA-HW - Encerrando Servico Web (Porta 8501)
+echo        NOCKIT - Encerrando Servico Web (Porta 8501)
 echo ==============================================================
 
 set "FOUND=0"
@@ -18,16 +18,16 @@ for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8501" ^| findstr "LISTENING
     )
 )
 
-:: Encerra a janela em segundo plano "LimpaHW Service", caso ainda exista
+:: Encerra a janela em segundo plano "NocKit Service" (ou "LimpaHW Service" legada), caso ainda exista
+taskkill /F /T /FI "WINDOWTITLE eq NocKit Service*" >nul 2>&1
 taskkill /F /T /FI "WINDOWTITLE eq LimpaHW Service*" >nul 2>&1
 
 if "%FOUND%"=="1" (
     echo.
-    echo [OK] Servico LimpaHW finalizado com sucesso!
+    echo [OK] Servico NocKit finalizado com sucesso!
 ) else (
     echo.
-    echo [INFO] Nenhum servico LimpaHW ativo foi encontrado na porta 8501.
+    echo [INFO] Nenhum servico NocKit ativo foi encontrado na porta 8501.
 )
 
 timeout /t 3 >nul
-

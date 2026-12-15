@@ -4,7 +4,7 @@ import logging
 from typing import Optional, Tuple, List, Dict
 import paramiko
 
-logger = logging.getLogger("limpahw.jumpserver")
+logger = logging.getLogger("nockit.jumpserver")
 
 # Regex to strip ANSI escape codes (colors, cursor positions, terminal title, etc.)
 ANSI_REGEX = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~]|\][^\x07]*\x07)")

@@ -5,7 +5,7 @@ from typing import Optional, List, Tuple
 from netmiko import ConnectHandler
 from app.config import OltSettings
 
-logger = logging.getLogger("limpahw.olt")
+logger = logging.getLogger("nockit.olt")
 
 
 class HuaweiOltClient:
