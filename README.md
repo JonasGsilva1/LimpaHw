@@ -35,9 +35,10 @@ Aplicação em Python criada para facilitar a rotina operacional do NOC em OLTs 
 
 ## 🖥️ Como Iniciar a Interface Web
 
-### No Windows (`.bat` com auto-instalação)
-- **Iniciar Serviço:** Dê dois cliques em **`iniciar_nockit.bat`** (na primeira execução configura automaticamente o ambiente virtual Python; inicia o servidor na porta `8501` e abre `http://localhost:8501`).
+### No Windows 10 / 11 (`.bat` com auto-instalação portátil)
+- **Iniciar Serviço:** Dê dois cliques em **`iniciar_nockit.bat`** (na primeira execução detecta proxy corporativo, baixa automaticamente um Python 3.12 portátil sem precisar de Administrador caso o PC não tenha Python, instala as dependências e abre `http://localhost:8501`). Em caso de falha de rede, o diagnóstico completo fica em `logs\instalacao.log`.
 - **Finalizar Serviço:** Dê dois cliques em **`parar_nockit.bat`**.
+- **PC Corporativo com Internet/Firewall Totalmente Bloqueado (Modo Offline):** Em qualquer computador com internet livre, execute **`baixar_pacotes_offline.bat`**. Ele criará as pastas `python_portatil\` e `pacotes_offline\` dentro do projeto — basta copiar a pasta inteira (via rede ou pen-drive) para o PC corporativo e abrir `iniciar_nockit.bat` (instalará 100% offline).
 
 ### Ou via Terminal
 ```powershell

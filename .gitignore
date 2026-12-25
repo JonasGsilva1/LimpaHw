@@ -6,10 +6,12 @@ dist/
 wheels/
 *.egg-info
 
-# Virtual environments
+# Virtual environments and offline portable bundles
 .venv/
 env/
 venv/
+python_portatil/
+pacotes_offline/
 
 # Environment and sensitive credentials
 .env

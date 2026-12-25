@@ -1,0 +1,3 @@
+# Scripts do Windows precisam de quebra de linha CRLF (senao o cmd erra goto/call em downloads .zip)
+*.bat text eol=crlf
+*.cmd text eol=crlf
