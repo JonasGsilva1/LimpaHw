@@ -63,49 +63,88 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+
+def _apply_streamlit_theme(is_dark: bool) -> bool:
+    """Atualiza o tema nativo do Streamlit em memória sem sujar arquivos rastreados pelo Git."""
+    desired_base = "dark" if is_dark else "light"
+    palette = (
+        {
+            "theme.base": "dark",
+            "theme.primaryColor": "#3B82F6",
+            "theme.backgroundColor": "#0E1117",
+            "theme.secondaryBackgroundColor": "#161B26",
+            "theme.textColor": "#F1F5F9",
+        }
+        if is_dark
+        else {
+            "theme.base": "light",
+            "theme.primaryColor": "#1F497D",
+            "theme.backgroundColor": "#FFFFFF",
+            "theme.secondaryBackgroundColor": "#F4F6F9",
+            "theme.textColor": "#1E293B",
+        }
+    )
+    changed = st._config.get_option("theme.base") != desired_base
+    if changed:
+        for opt_key, opt_val in palette.items():
+            st._config.set_option(opt_key, opt_val)
+    return changed
+
+
+if "dark_mode" not in st.session_state:
+    st.session_state.dark_mode = os.getenv("UI_THEME", "dark").strip().lower() != "light"
+
+if _apply_streamlit_theme(st.session_state.dark_mode):
+    st.rerun()
+
+_header_color = "#60A5FA" if st.session_state.dark_mode else "#1F497D"
+_sub_color = "#94A3B8" if st.session_state.dark_mode else "#555555"
+_metric_bg = "#161B26" if st.session_state.dark_mode else "#f8f9fa"
+_metric_border = "#3B82F6" if st.session_state.dark_mode else "#1F497D"
+
 # Custom Styling
 st.markdown(
-    """
+    f"""
     <style>
     /* Oculta completamente vestígios do Streamlit (Botão Deploy, menu três pontos, cabeçalho e rodapé) */
-    #MainMenu {visibility: hidden !important; display: none !important;}
-    footer {visibility: hidden !important; display: none !important;}
-    header[data-testid="stHeader"] {visibility: hidden !important; height: 0 !important; margin: 0 !important; padding: 0 !important;}
-    .stDeployButton {display: none !important; visibility: hidden !important;}
-    [data-testid="stToolbar"] {display: none !important; visibility: hidden !important;}
-    [data-testid="stToolbarActions"] {display: none !important; visibility: hidden !important;}
-    [data-testid="stDecoration"] {display: none !important; visibility: hidden !important;}
-    [data-testid="stStatusWidget"] {display: none !important; visibility: hidden !important;}
-    .stAppToolbar {display: none !important; visibility: hidden !important;}
+    #MainMenu {{visibility: hidden !important; display: none !important;}}
+    footer {{visibility: hidden !important; display: none !important;}}
+    header[data-testid="stHeader"] {{visibility: hidden !important; height: 0 !important; margin: 0 !important; padding: 0 !important;}}
+    .stDeployButton {{display: none !important; visibility: hidden !important;}}
+    [data-testid="stToolbar"] {{display: none !important; visibility: hidden !important;}}
+    [data-testid="stToolbarActions"] {{display: none !important; visibility: hidden !important;}}
+    [data-testid="stDecoration"] {{display: none !important; visibility: hidden !important;}}
+    [data-testid="stStatusWidget"] {{visibility: hidden !important; display: none !important;}}
+    .stAppToolbar {{display: none !important; visibility: hidden !important;}}
 
     /* Reduz o espaçamento superior deixado pelo cabeçalho oculto */
-    .block-container {
+    .block-container {{
         padding-top: 2rem !important;
         padding-bottom: 2rem !important;
-    }
+    }}
 
-    .main-header {
+    .main-header {{
         font-size: 26px;
         font-weight: 700;
-        color: #1F497D;
+        color: {_header_color};
         margin-bottom: 5px;
-    }
-    .sub-header {
+    }}
+    .sub-header {{
         font-size: 14px;
-        color: #555555;
+        color: {_sub_color};
         margin-bottom: 20px;
-    }
-    .stButton>button {
+    }}
+    .stButton>button {{
         border-radius: 6px;
         font-weight: 600;
-    }
-    .metric-box {
-        background-color: #f8f9fa;
-        border-left: 4px solid #1F497D;
+    }}
+    .metric-box {{
+        background-color: {_metric_bg};
+        border-left: 4px solid {_metric_border};
         padding: 12px;
         border-radius: 4px;
         margin-bottom: 10px;
-    }
+    }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -146,7 +185,22 @@ def get_template_bytes():
 
 # Sidebar: Configuration
 st.sidebar.image("https://img.icons8.com/color/96/router.png", width=64)
-st.sidebar.title("NocKit")
+sb_title_col, sb_theme_col = st.sidebar.columns([3, 2])
+with sb_title_col:
+    st.markdown("### NocKit")
+with sb_theme_col:
+    st.write("")
+    dark_choice = st.toggle(
+        "🌙 Escuro",
+        value=st.session_state.dark_mode,
+        help="Alternar entre Modo Escuro e Modo Claro",
+    )
+
+if dark_choice != st.session_state.dark_mode:
+    st.session_state.dark_mode = dark_choice
+    update_env_file({"UI_THEME": "dark" if dark_choice else "light"}, str(ROOT_DIR / ".env"))
+    _apply_streamlit_theme(dark_choice)
+    st.rerun()
 
 MODULE_CLEANUP = "🧹 Limpeza de ONTs Offline"
 MODULE_OPTICAL = "📶 Sinal Óptico da PON"
