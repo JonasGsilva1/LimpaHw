@@ -6,7 +6,12 @@ toolbarMode = "minimal"
 
 [theme]
 base = "dark"
-primaryColor = "#3B82F6"
-backgroundColor = "#0E1117"
-secondaryBackgroundColor = "#161B26"
-textColor = "#F1F5F9"
+primaryColor = "#2563EB"
+backgroundColor = "#111315"
+secondaryBackgroundColor = "#171A1E"
+textColor = "#E5E7EB"
+borderColor = "#2A2F37"
+dataframeBorderColor = "#2A2F37"
+dataframeHeaderBackgroundColor = "#1A1E24"
+showWidgetBorder = true
+showSidebarBorder = true
